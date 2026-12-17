@@ -1,23 +1,67 @@
 # Jason Jiang
 
-**ML Systems / AI Infrastructure**
+**ML Systems & AI Infrastructure** · Python · PyTorch · Triton · Go
 
-I turn model experiments into reproducible GPU workflows and services into components other engineers can integrate. My background is in semiconductor manufacturing automation.
+I build automation software for semiconductor manufacturing. My open-source projects explore GPU performance, training efficiency and how well defect classifiers generalize to new wafer lots.
 
 ## Selected work
 
-- **[waferVLM](https://github.com/jasonjiang8866/waferVLM)** — Built reproducible wafer-map defect-classification experiments spanning Qwen and DINOv3. **Twelve frozen Small/Base DINO models, 1,776 verified predictions** on 148 maps from 143 previously published holdout lots. Base vision LoRA improved macro-F1 by **+0.010 to +0.059** across three paired seeds, but all three paired 95% intervals include zero. **[Evidence: size/holdout comparison](https://github.com/jasonjiang8866/waferVLM/blob/main/docs/dinov3-size-comparison.md)**.
+### [FlashAttentionAnyCard](https://github.com/jasonjiang8866/flashattentionanycard) · Inference profiling
 
-- **[FlashAttentionAnyCard](https://github.com/jasonjiang8866/flashattentionanycard)** — Built a Triton kernel-tuning and independent PyTorch-baseline evaluation system. A real **RTX 4090 → RTX 5090** transfer experiment passed **25 GPU tests, 16 studies, 288 attempts and 96 confirmation pairs**, with independently verified Pod cleanup. **No warm-start benefit was observed**; one GEMM case regressed by 9.41% in confirmation latency. **[Evidence: target GPU run](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/47496660836)**. *Two target seeds and one source seed; not a general speedup claim.*
+A single CUDA Graph launch ran **466 GPU kernels** for a 128-token prefill on MiniMind-3 64M. Replacing 16 decoder RMSNorms with a fused Triton kernel cut that count to **354**. On one RTX 4090, prefill throughput during replay rose **22.5% at 128 tokens** and **16.1% at 512 tokens**. [Profiler results (PR #37)](https://github.com/jasonjiang8866/flashattentionanycard/pull/37)
 
-- **[smbfileserver](https://github.com/jasonjiang8866/smbfileserver)** — Built a reusable **Go SMB client**, embeddable standard **`net/http` handler**, and authenticated HTTP gateway with streaming-by-default HTTP/1.1+ single-file reads, shared admission limits and share/path policies. **[Evidence: real Samba and restricted-container CI](https://github.com/jasonjiang8866/smbfileserver/actions/runs/43739229025)**. *Observability is still in [PR #9](https://github.com/jasonjiang8866/smbfileserver/pull/9); no real OpenShift cluster acceptance is claimed.*
+### [Muon vs. AdamW](https://github.com/jasonjiang8866/peft-fine-tuning-recipes-classification/blob/main/experiments/minimind_64m_muon/README.md) · Training from scratch
 
-## More projects
+I compared Muon and AdamW on MiniMind-3 64M’s attention and MLP matrices, giving each optimizer the same tuning budget. Muon reached the target validation loss in **46.84% less training time** than AdamW (median across four paired seeds on one RTX 4090). [Study design](https://github.com/jasonjiang8866/peft-fine-tuning-recipes-classification/blob/main/experiments/minimind_64m_muon/EXTENDED.md) · [GPU run](https://github.com/jasonjiang8866/peft-fine-tuning-recipes-classification/actions/runs/49336913046)
 
-- **[runpod-ci-broker](https://github.com/jasonjiang8866/runpod-ci-broker)** — Budget-aware GPU discovery, durable slot claims and ownership-scoped cleanup. **Two queued real-GPU smokes** ran sequentially through one slot with verified results and [independent recovery](https://github.com/jasonjiang8866/runpod-ci-broker/actions/runs/44843153249). DigitalOcean offers/recovery tooling exists, but its paid rental pilot has **not** demonstrated an allocated GPU.
-- **[PEFT classification recipes](https://github.com/jasonjiang8866/peft-fine-tuning-recipes-classification)** — Quantized Qwen3.5-2B LoRA benchmarking of Muon versus AdamW. Across six fresh seeds, Muon won **5/6** at 200 steps (+0.322 percentage points mean validation weighted-F1); at equal **180-second** training time, wins split **2/4** ([fixed-step and equal-time evidence](https://github.com/jasonjiang8866/peft-fine-tuning-recipes-classification/blob/main/README.md#qwen35-2b-optimizer-results)). *No universal optimizer advantage established.*
-- **[spleeterpt](https://github.com/jasonjiang8866/spleeterpt)** — Trainable PyTorch Spleeter port with converted 2/4-stem weights and bounded-memory inference: **~96.7% lower peak allocated CUDA memory** than this port's original path on a 10-minute synthetic input ([measured comparison](https://github.com/jasonjiang8866/spleeterpt/blob/main/docs/bounded-memory.md)). Five-stem CUDA still passes **23/25** strict waveforms and remains research-only.
-- **[ratepro](https://github.com/jasonjiang8866/ratepro)** — Source-linked SG/JP mortgage-data product with static publication, an auditable observation ledger and data-driven trend dashboards. Its [public dataset manifest](https://github.com/jasonjiang8866/ratepro/blob/main/public/data/open/v1/manifest.json) lists **23 SG + 47 JP** mortgage records and **45 MAS SORA** daily observations; source failures and observation timestamps stay visible.
-- **[simplexLoRA-bench](https://github.com/jasonjiang8866/simplexLoRA-bench)** — Nine independent CUDA/int8 training runs comparing LoRA, SimplexLoRA and DoRA, with paired metrics, gradient diagnostics and verified cleanup ([results](https://github.com/jasonjiang8866/simplexLoRA-bench/blob/main/docs/results/dora-benchmark-41399541318.md)). *Three seeds are descriptive, not a general superiority test.*
-- **[MLsysZero2Hero](https://github.com/jasonjiang8866/MLsysZero2Hero)** — Bilingual ML Systems and GPU-kernel labs with [four verified RTX 4090 E01 traces](https://github.com/jasonjiang8866/MLsysZero2Hero/blob/main/docs/results/e01-45288496471.md) showing CPU work, blocked producers and fragmented launches. E02 fused RMSNorm GPU acceptance is still being developed.
-- **[MiniMind zh2en agent](https://github.com/jasonjiang8866/minimind-zh2en-agent)** — LangGraph translation → validation → correction over a local vLLM-compatible endpoint; [durable batch recovery and source-order audit](https://github.com/jasonjiang8866/minimind-zh2en-agent/pull/7) remain in an unmerged Draft PR with mocked-HTTP, not live translation-quality, verification.
+### [waferVLM](https://github.com/jasonjiang8866/waferVLM) · Wafer defect classification
+
+I tested 12 frozen DINOv3 classifiers on **350 WM-811K wafer maps from 332 unseen lot groups**. Across three seeds, Base LoRA led Small LoRA by 0.016–0.029 in seven-class macro-F1. All three 95% bootstrap intervals included zero. [Holdout design](https://github.com/jasonjiang8866/waferVLM/blob/main/docs/dinov3-independent-lots.md) · [GPU run](https://github.com/jasonjiang8866/waferVLM/actions/runs/49107745149)
+
+<details>
+<summary>Timings, per-seed results and measurement limits</summary>
+
+**MiniMind inference** · FP16, batch 1, full logits. Each comparison changes only the decoder norms within one execution mode. The [December 15, 2026 report](https://github.com/jasonjiang8866/flashattentionanycard/blob/991645004e1f62f5f5c108fcb900dfac1cde48b3/examples/MINIMIND.md) uses 30 alternating pairs per length. Graph timings exclude capture and setup.
+
+| Tokens | Eager gain | Replay gain | Kernels per replay |
+| ---: | ---: | ---: | ---: |
+| 128 | +6.59% | +22.50% | 466 → 354 |
+| 512 | +6.61% | +16.13% | 474 → 362 |
+
+Both gains measure prefill tokens per second. An [earlier run](https://github.com/jasonjiang8866/flashattentionanycard/blob/4a3378fb7dd8335df0c5cfd82614323ea1f35a8b/examples/MINIMIND.md) on a different RTX 4090 showed under 0.5% improvement in eager mode. Neither run measured decode.
+
+**MiniMind training** · Each pair shared the initial weights and sample order. A separate AdamW run set the target at step 1,000 (4.265 nats per token, rounded). I checked validation loss every 20 updates and excluded validation time from the training clock.
+
+| Seed | AdamW (s) | Muon (s) | Time saved |
+| ---: | ---: | ---: | ---: |
+| 789 | 227.67 | 121.57 | 46.60% |
+| 1011 | 242.33 | 129.84 | 46.42% |
+| 1213 | 245.15 | 128.92 | 47.41% |
+| 1415 | 243.23 | 128.74 | 47.07% |
+
+**DINOv3 replication** · Each of seven classes contributed 50 maps. The classifiers kept all eight outputs, but no eligible `near-full` maps remained to estimate recall for that class. For each seed, I bootstrapped the macro-F1 difference by resampling whole lot groups 10,000 times.
+
+| Seed | Small LoRA | Base LoRA | Base − Small (95% CI) |
+| ---: | ---: | ---: | ---: |
+| 17 | 0.8396 | 0.8689 | −0.0051 to +0.0641 |
+| 42 | 0.8358 | 0.8517 | −0.0231 to +0.0546 |
+| 123 | 0.8185 | 0.8377 | −0.0234 to +0.0608 |
+
+**Cross-GPU tuning** · In a separate [RTX 4090 to 5090 study](https://github.com/jasonjiang8866/flashattentionanycard/blob/main/runpod/INITIALIZATION_RESULTS.md), starting from the 4090’s top three configurations showed no consistent advantage over random starts for GEMM or RMSNorm across six seeds. The workflow verified the measurements, then failed during cleanup. A recovery run removed the GPU instance.
+
+</details>
+
+## ML experiments and teaching
+
+- **[Qwen3.5-2B LoRA](https://github.com/jasonjiang8866/peft-fine-tuning-recipes-classification)** — I replayed [94,208 AG News predictions](https://github.com/jasonjiang8866/peft-fine-tuning-recipes-classification/blob/main/runpod/qwen/history/README.md) across training budgets. At 200 steps, Muon beat AdamW on test weighted F1 in 11 of 17 pairs. The [error analysis](https://github.com/jasonjiang8866/peft-fine-tuning-recipes-classification/blob/main/runpod/qwen/history/ERROR_STABILITY.md) found 32 examples both optimizers missed on every seed.
+- **[spleeterpt](https://github.com/jasonjiang8866/spleeterpt)** — Processing audio in chunks cut [peak allocated CUDA memory by 96.7%](https://github.com/jasonjiang8866/spleeterpt/blob/main/docs/bounded-memory.md) versus my original PyTorch implementation on a ten-minute synthetic clip (two and four stems). The experimental [five-stem CPU precision mode](https://github.com/jasonjiang8866/spleeterpt/blob/main/docs/five-stem-frozen-reference-20261215.md) passed 25/25 waveform checks on two Intel hosts.
+- **[simplexLoRA-bench](https://github.com/jasonjiang8866/simplexLoRA-bench)** — [Nine paired comparisons](https://github.com/jasonjiang8866/simplexLoRA-bench/blob/main/docs/results/clipping-benchmark-41622525767.md) showed no consistent macro-F1 benefit from grouped gradient clipping across LoRA, SimplexLoRA and DoRA.
+- **[MLsysZero2Hero](https://github.com/jasonjiang8866/MLsysZero2Hero)** — English and Chinese labs pair [20 RTX 4090 traces](https://github.com/jasonjiang8866/MLsysZero2Hero/blob/main/docs/results/e02-48283962034.md) with a [CPU-only MiniMind exercise](https://github.com/jasonjiang8866/MLsysZero2Hero/blob/main/lessons/e02/minimind/README.md) on the gap between kernel and model speedups.
+
+## Infrastructure and applications
+
+- **[runpod-ci-broker](https://github.com/jasonjiang8866/runpod-ci-broker)** — A budget-aware GPU scheduler for GitHub Actions. [Two CUDA jobs](https://github.com/jasonjiang8866/runpod-ci-broker/actions/runs/44842622651) shared one slot in sequence, with an [independent cleanup check](https://github.com/jasonjiang8866/runpod-ci-broker/actions/runs/44843153249).
+- **[smbfileserver](https://github.com/jasonjiang8866/smbfileserver)** — A Go client and `net/http` handler let authenticated applications stream files from SMB shares without mounting them. [Samba integration tests](https://github.com/jasonjiang8866/smbfileserver/actions/runs/43739229025)
+- **[MiniMind zh2en agent](https://github.com/jasonjiang8866/minimind-zh2en-agent)** — LangGraph and a local vLLM endpoint translate Chinese training data into English, then check and revise the output.
+- **[RatePro](https://github.com/jasonjiang8866/ratepro)** — Mortgage calculators and [open datasets](https://github.com/jasonjiang8866/ratepro/blob/main/public/data/open/v1/manifest.json) for Singapore and Japan. Separate feeds track observation times and [collection failures](https://github.com/jasonjiang8866/ratepro/blob/main/public/data/open/v1/health.json).
+- **[BubbiFeed](https://github.com/jasonjiang8866/BubbiFeed)** — A React Native feeding tracker. [History edits](https://github.com/jasonjiang8866/BubbiFeed/pull/14) update caregiver handoffs and detect conflicting changes before saving.
