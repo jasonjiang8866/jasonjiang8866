@@ -12,7 +12,7 @@ A single CUDA Graph launch ran **466 GPU kernels** for a 128-token prefill on Mi
 
 ### [Muon vs. AdamW](https://github.com/jasonjiang8866/peft-fine-tuning-recipes-classification/blob/main/experiments/minimind_64m_muon/README.md) · Training from scratch
 
-I compared Muon and AdamW on MiniMind-3 64M’s attention and MLP matrices, giving each optimizer the same tuning budget. Muon reached the target validation loss in **46.84% less training time** than AdamW (median across four paired seeds on one RTX 4090). [Study design](https://github.com/jasonjiang8866/peft-fine-tuning-recipes-classification/blob/main/experiments/minimind_64m_muon/EXTENDED.md) · [GPU run](https://github.com/jasonjiang8866/peft-fine-tuning-recipes-classification/actions/runs/49336913046)
+I compared Muon and AdamW on the attention and MLP matrices of MiniMind-3 64M and 115M, giving each optimizer the same tuning budget. Muon reached a frozen validation-loss target sooner in all four paired seeds at each size: **46.84% less training time at 64M** and **40.54% less at 115M** (median paired savings). At 115M, Muon needed **49.51% fewer updates** despite **17.72% higher time per update**. [64M study](https://github.com/jasonjiang8866/peft-fine-tuning-recipes-classification/blob/main/experiments/minimind_64m_muon/EXTENDED.md) · [64M GPU run](https://github.com/jasonjiang8866/peft-fine-tuning-recipes-classification/actions/runs/49336913046) · [115M study](https://github.com/jasonjiang8866/peft-fine-tuning-recipes-classification/blob/main/experiments/minimind_64m_muon/DENSE115M.md) · [Interactive report](https://jasonjiang8866.github.io/peft-fine-tuning-recipes-classification/MiniMind-115M-4090.html)
 
 ### [waferVLM](https://github.com/jasonjiang8866/waferVLM) · Wafer defect classification
 
@@ -30,7 +30,7 @@ I tested 12 frozen DINOv3 classifiers on **350 WM-811K wafer maps from 332 unsee
 
 Both gains measure prefill tokens per second. An [earlier run](https://github.com/jasonjiang8866/flashattentionanycard/blob/4a3378fb7dd8335df0c5cfd82614323ea1f35a8b/examples/MINIMIND.md) on a different RTX 4090 showed under 0.5% improvement in eager mode. Neither run measured decode.
 
-**MiniMind training** · Each pair shared the initial weights and sample order. A separate AdamW run set the target at step 1,000 (4.265 nats per token, rounded). I checked validation loss every 20 updates and excluded validation time from the training clock.
+**MiniMind training** · Each pair shared the initial weights and sample order on one physical GPU. A separate AdamW reference per size froze the primary validation cross-entropy (CE) target at update 1,000 (64M: 4.264990; 115M: 4.313321 nats per valid token). I checked validation loss every 20 updates and excluded validation time from the training clock. The table below is the 64M result.
 
 | Seed | AdamW (s) | Muon (s) | Time saved |
 | ---: | ---: | ---: | ---: |
@@ -38,6 +38,8 @@ Both gains measure prefill tokens per second. An [earlier run](https://github.co
 | 1011 | 242.33 | 129.84 | 46.42% |
 | 1213 | 245.15 | 128.92 | 47.41% |
 | 1415 | 243.23 | 128.74 | 47.07% |
+
+At 115M, all four primary crossing intervals were disjoint within their pairs. At the later reference targets, three AdamW runs at 64M and two at 115M were right-censored at 1,600 updates; aggregate savings for those targets were withheld. The two sizes ran on different physical RTX 4090 hosts with separately selected learning rates and different initial weights across sizes, so the savings estimates do not isolate the effect of depth. These are validation-loss results on a shared corpus, not evidence of downstream task quality. [115M GPU run](https://github.com/jasonjiang8866/peft-fine-tuning-recipes-classification/actions/runs/50316997635)
 
 **DINOv3 replication** · Each of seven classes contributed 50 maps. The classifiers kept all eight outputs, but no eligible `near-full` maps remained to estimate recall for that class. For each seed, I bootstrapped the macro-F1 difference by resampling whole lot groups 10,000 times.
 
